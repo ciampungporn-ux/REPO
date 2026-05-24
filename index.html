@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dual Trade Checklist</title>
+<style>
+/* ── SYSTEM FONTS ONLY — NO INTERNET NEEDED ── */
+:root {
+  --bg: #05080f;
+  --panel: #080d18;
+  --border: #0f1e30;
+  --border2: #162436;
+  --up: #00e5a0;
+  --down: #ff4466;
+  --gold: #f5c842;
+  --dim: #1e3a50;
+  --text: #c8d8e8;
+  --muted: #3a5268;
+  --bright: #e8f4ff;
+  --font: ui-monospace, 'SF Mono', Menlo, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  font-family: var(--font);
+  color: var(--text);
+  min-height: 100vh;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(0,229,160,0.013) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,160,0.013) 1px, transparent 1px);
+  background-size: 32px 32px;
+  pointer-events: none; z-index: 0;
+}
+
+/* ── TOP BAR ── */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(5,8,15,0.97);
+  border-bottom: 1px solid var(--border2);
+  padding: 10px 20px;
+  display: flex; align-items: center; gap: 16px;
+}
+.topbar-logo { font-size: 10px; letter-spacing: 0.3em; color: var(--muted); }
+.topbar-title { font-size: 13px; font-weight: 700; color: var(--bright); letter-spacing: 0.06em; flex: 1; text-align: center; }
+.reset-all-btn {
+  padding: 5px 12px; border-radius: 4px; border: 1px solid var(--border2);
+  background: transparent; color: var(--muted); font-family: var(--font);
+  font-size: 10px; letter-spacing: 0.1em; cursor: pointer; transition: all 0.15s;
+}
+.reset-all-btn:hover { border-color: var(--down); color: var(--down); }
+
+/* ── WORKSPACE ── */
+.workspace {
+  position: relative; z-index: 1;
+  display: grid; grid-template-columns: 1fr 1fr;
+  min-height: calc(100vh - 45px);
+}
+.divider {
+  position: absolute; left: 50%; top: 0; bottom: 0;
+  width: 1px; background: var(--border2); z-index: 2; pointer-events: none;
+}
+
+/* ── TRADE PANEL ── */
+.trade-panel { padding: 16px 14px 32px; display: flex; flex-direction: column; gap: 8px; }
+
+/* ── INSTRUMENT HEADER ── */
+.inst-header { border-radius: 7px; border: 1px solid transparent; padding: 10px 13px; margin-bottom: 2px; }
+.inst-header.up   { background: rgba(0,229,160,0.06);  border-color: rgba(0,229,160,0.2); }
+.inst-header.down { background: rgba(255,68,102,0.06); border-color: rgba(255,68,102,0.2); }
+.inst-top { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
+.inst-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.inst-name-input {
+  background: transparent; border: none; outline: none;
+  font-family: var(--font); font-size: 13px; font-weight: 700;
+  letter-spacing: 0.05em; width: 100%; flex: 1;
+}
+.inst-pct { font-size: 10px; flex-shrink: 0; }
+
+/* ── TREND SELECTOR ── */
+.trend-selector { display: flex; gap: 6px; }
+.trend-btn {
+  flex: 1; padding: 7px 0; border-radius: 5px; border: 1px solid var(--border2);
+  background: transparent; font-family: var(--font); font-size: 10px;
+  font-weight: 700; letter-spacing: 0.12em; cursor: pointer;
+  transition: all 0.18s; color: var(--muted);
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+}
+.trend-btn .tb-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.35; transition: opacity 0.18s; }
+.trend-btn.up-btn.active   { border-color: var(--up);   color: var(--up);   background: rgba(0,229,160,0.1); }
+.trend-btn.down-btn.active { border-color: var(--down); color: var(--down); background: rgba(255,68,102,0.1); }
+.trend-btn.active .tb-dot  { opacity: 1; }
+
+/* ── PROG BAR ── */
+.prog-wrap { height: 2px; background: var(--border); border-radius: 1px; margin: 5px 1px 0; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 1px; transition: width 0.4s ease, background 0.4s; }
+
+/* ── ALERT BANNER ── */
+.alert-banner {
+  border-radius: 6px; padding: 10px 13px; border: 1px solid;
+  animation: bannerIn 0.28s cubic-bezier(0.34,1.4,0.64,1) forwards;
+}
+@keyframes bannerIn { from{opacity:0;transform:translateY(-5px)} to{opacity:1;transform:translateY(0)} }
+.alert-banner.up-alert  { background: rgba(0,229,160,0.06);  border-color: rgba(0,229,160,0.2); }
+.alert-banner.dn-alert  { background: rgba(255,68,102,0.06); border-color: rgba(255,68,102,0.2); }
+.alert-row { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; }
+.alert-row + .alert-row { border-top: 1px solid rgba(255,255,255,0.04); margin-top: 6px; padding-top: 9px; }
+.alert-label {
+  font-size: 8px; font-weight: 700; letter-spacing: 0.16em;
+  padding: 2px 6px; border-radius: 2px; flex-shrink: 0; margin-top: 1px;
+}
+.label-where   { background: rgba(245,200,66,0.14);  color: var(--gold); }
+.label-prepare { background: rgba(160,120,255,0.14); color: #a07aff; }
+.alert-vals { font-size: 11px; font-weight: 700; flex: 1; line-height: 1.8; }
+.alert-hint { font-size: 9px; color: var(--muted); font-weight: 400; display: block; }
+.c-up     { color: var(--up); }
+.c-down   { color: var(--down); }
+.c-gold   { color: var(--gold); }
+.c-purple { color: #a07aff; }
+
+/* ── NO TREND ── */
+.no-trend-msg { text-align: center; padding: 32px 16px; font-size: 10px; color: var(--muted); letter-spacing: 0.08em; line-height: 2.2; }
+
+/* ── SECTION ── */
+.checklist-body { display: flex; flex-direction: column; gap: 8px; }
+.section {
+  border: 1px solid var(--border); border-radius: 6px;
+  background: var(--panel); overflow: hidden;
+  animation: fadeSlide 0.28s ease forwards; opacity: 0;
+}
+@keyframes fadeSlide { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
+.section-head {
+  display: flex; align-items: center; gap: 7px;
+  padding: 7px 11px; border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.015); cursor: pointer; user-select: none;
+}
+.section-head:hover { background: rgba(255,255,255,0.03); }
+.section-tag { font-size: 8px; font-weight: 700; letter-spacing: 0.16em; padding: 2px 5px; border-radius: 2px; flex-shrink: 0; }
+.tag-up    { background: rgba(0,229,160,0.12);   color: var(--up); }
+.tag-setup { background: rgba(245,200,66,0.12);  color: var(--gold); }
+.tag-cond  { background: rgba(160,120,255,0.12); color: #a07aff; }
+.tag-dn    { background: rgba(255,68,102,0.12);  color: var(--down); }
+.section-label { font-size: 9px; color: var(--muted); flex: 1; }
+.section-count { font-size: 9px; color: var(--muted); }
+.section-chev  { font-size: 9px; color: var(--muted); transition: transform 0.2s; }
+.section.collapsed .section-chev { transform: rotate(-90deg); }
+.section.collapsed .section-body { display: none; }
+
+/* ── ITEMS ── */
+.section-body { padding: 3px 0; }
+.item {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 7px 11px; cursor: pointer; transition: background 0.12s;
+  border-bottom: 1px solid rgba(255,255,255,0.022);
+}
+.item:last-child { border-bottom: none; }
+.item:hover  { background: rgba(255,255,255,0.025); }
+.item.checked {
+  background: rgba(0,229,160,0.08);
+  border-left: 2px solid var(--up);
+  box-shadow: inset 0 0 18px rgba(0,229,160,0.06);
+}
+.cb {
+  width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0;
+  border: 1.5px solid var(--dim); background: transparent;
+  display: flex; align-items: center; justify-content: center;
+  margin-top: 1px; transition: all 0.16s;
+}
+.item.checked .cb { border-color: var(--up); background: var(--up); }
+.cb svg { display: none; }
+.item.checked .cb svg { display: block; }
+.item-txt { font-size: 11px; line-height: 1.55; color: var(--text); flex: 1; transition: color 0.16s, text-shadow 0.16s; }
+.item.checked .item-txt { color: var(--up); text-decoration: none; text-shadow: 0 0 8px rgba(0,229,160,0.5); font-weight: 700; }
+.item-txt.sub { color: var(--muted); font-size: 10px; padding-left: 8px; }
+.item-txt.sub::before { content: '└ '; }
+.item.checked .item-txt.sub { color: rgba(0,229,160,0.7); }
+
+/* ── READY BANNER ── */
+.ready-banner {
+  padding: 10px 13px; border-radius: 6px; text-align: center;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+  background: rgba(0,229,160,0.08); border: 1px solid rgba(0,229,160,0.28);
+  color: var(--up); display: none;
+  animation: glow 2s ease-in-out infinite;
+}
+@keyframes glow { 0%,100%{box-shadow:0 0 10px rgba(0,229,160,0.18)}50%{box-shadow:0 0 22px rgba(0,229,160,0.42)} }
+
+/* ── ALL CONDITION ── */
+.all-wrap { grid-column:1/-1; border-top:1px solid var(--border2); padding:14px 20px 40px; position:relative; z-index:1; }
+.all-title { font-size:9px; letter-spacing:0.28em; color:var(--muted); margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+.all-title::after { content:''; flex:1; height:1px; background:var(--border); }
+.all-grid { display:grid; grid-template-columns:1fr 1fr; }
+.all-col { display:flex; flex-direction:column; }
+.all-col:first-child { border-right:1px solid var(--border2); padding-right:10px; }
+.all-col:last-child  { padding-left:10px; }
+
+::-webkit-scrollbar { width:3px; }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:2px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-logo">PRE-TRADE</div>
+  <div class="topbar-title">◈ DUAL CHECKLIST</div>
+  <button class="reset-all-btn" onclick="resetAll()">↺ RESET ALL</button>
+</div>
+
+<div class="workspace" id="workspace">
+  <div class="divider"></div>
+</div>
+
+<script>
+const UP_SECTIONS = [
+  { id:'u-st', tag:'ST UP', tagClass:'tag-up', label:'Uptrend',
+    items:[
+      {id:'u1',  text:'RX / ROF / RRROF ✓'},
+      {id:'u2',  text:'M x M mj  →  Bos / ROF'},
+      {id:'u3',  text:'M x V 50all  →  Bos / ROF'},
+      {id:'u4',  text:'M x M mi M mj mi  →  Bos / ROF'},
+      {id:'u5',  text:'VRBM / ROF'},
+      {id:'u6',  text:'V valid mi M mj mi  →  Bos / ROF  (V,M สลับได้)'},
+      {id:'u7',  text:'No M mj = V ฉีด < ตัวเล็ก', sub:true},
+      {id:'u8',  text:'M ฉีด ROF → รอเคลีย', sub:true},
+      {id:'u9',  text:'Bos > L'},
+      {id:'u10', text:'ROF แตก → S / กลับมา Bos → L'},
+    ]},
+  { id:'u-setup', tag:'SETUP', tagClass:'tag-setup', label:'Uptrend Entry',
+    items:[
+      {id:'us1', text:'Bos → re50 M กด = VM'},
+      {id:'us2', text:'M, VM, Ch50/RB  (โซนกว้าง +1RB)'},
+      {id:'us3', text:'Bias 50 ก่อน → เช็ค 7R RB', sub:true},
+      {id:'us4', text:'RRROF เบรค RealV, RealX'},
+      {id:'us5', text:'PD 50/RB < ตัวเล็ก', sub:true},
+      {id:'us6', text:'ROF → Check CF Trend Only'},
+    ]},
+  { id:'u-cond', tag:'COND', tagClass:'tag-cond', label:'Uptrend Condition',
+    items:[
+      {id:'uc1', text:'W X'},
+      {id:'uc2', text:'M HTF → TP1  no VM'},
+      {id:'uc3', text:'ST → Mss+RB → ตีกรอบรอรีเทส'},
+      {id:'uc4', text:'Int w Mss+RB+X / 1SL, M VM', sub:true},
+      {id:'uc5', text:'ST → แท่งเปลี่ยนสีทำ M, noRX'},
+      {id:'uc6', text:'3D Check ✓'},
+    ]},
+];
+
+const DN_SECTIONS = [
+  { id:'d-st', tag:'ST DN', tagClass:'tag-dn', label:'Downtrend',
+    items:[
+      {id:'d1', text:'Break X = M'},
+      {id:'d2', text:'M clear M = M ขยาย 1 ตัว', sub:true},
+      {id:'d3', text:'Break X → xM mi'},
+      {id:'d4', text:'xM = M ที่เกิดจากการเบรค X', sub:true},
+      {id:'d5', text:'M rx M, V  →  Bos'},
+      {id:'d6', text:'M rx M mi กด SLx1'},
+      {id:'d7', text:'V rx xM int + V  →  Bos'},
+    ]},
+  { id:'d-setup', tag:'SETUP', tagClass:'tag-setup', label:'Downtrend Entry',
+    items:[
+      {id:'ds1', text:'AmssRBd → PD RB → ขยาย M ได้ 1-2 st'},
+      {id:'ds2', text:'ใช้ตัวล่าสุด PD ทับซ้อน AMD ได้', sub:true},
+      {id:'ds3', text:'AMDBos re CF VAMD  →  PD RB/50'},
+      {id:'ds4', text:'หลายโซน w cf VAMD', sub:true},
+      {id:'ds5', text:'Fibo A-M < ตัวเล็ก', sub:true},
+      {id:'ds6', text:'Int → w Mss → amd cf vamd', sub:true},
+      {id:'ds7', text:'RRROF → w amd cf vamd pd', sub:true},
+      {id:'ds8', text:'VAMDnoBos cf AMD  →  PD RB/50'},
+    ]},
+  { id:'d-cond', tag:'COND', tagClass:'tag-cond', label:'Downtrend Condition',
+    items:[
+      {id:'dc1', text:'Amd ไม่รับโซน → AmssRBd ? Check'},
+    ]},
+];
+
+const ALL_ITEMS = [
+  {id:'ac1', text:'7R+ done'},
+  {id:'ac2', text:'OT TP1 กลม → 5R done'},
+  {id:'ac3', text:'Real trade  0.75R x3'},
+  {id:'ac4', text:'Swap  1R TP'},
+  {id:'ac5', text:'1ST / 2SL'},
+  {id:'ac6', text:'W next ST / W Int play', sub:true},
+  {id:'ac7', text:'2SL → ไม้3 TP1 if Cover', sub:true},
+  {id:'ac8', text:'Pause → ข้าม 14:00 Done'},
+  {id:'ac9', text:'EQL. >= A ได้ AMD <'},
+];
+
+const state = {
+  panels: {
+    A: { name:'SYMBOL 1', trend:null, checked:{} },
+    B: { name:'SYMBOL 2', trend:null, checked:{} },
+  },
+  allChecked: {},
+  collapsed: {},
+};
+
+function getSections(t) { return t==='up'?UP_SECTIONS:t==='down'?DN_SECTIONS:[]; }
+
+function getPanelStats(pid) {
+  const p = state.panels[pid];
+  const ids = getSections(p.trend).flatMap(s=>s.items.map(i=>i.id));
+  const done = ids.filter(id=>p.checked[id]).length;
+  return { done, total:ids.length, pct:ids.length?Math.round(done/ids.length*100):0 };
+}
+
+function barColor(pct) { return pct<40?'#ff4466':pct<80?'#f5c842':'#00e5a0'; }
+function getAllStats() { const done=ALL_ITEMS.filter(i=>state.allChecked[i.id]).length; return{done,total:ALL_ITEMS.length}; }
+
+function setTrend(pid,trend) {
+  const p=state.panels[pid];
+  p.trend=(p.trend===trend)?null:trend;
+  p.checked={};
+  renderPanel(pid);
+}
+function toggleItem(pid,iid) { const p=state.panels[pid]; p.checked[iid]=!p.checked[iid]; renderPanel(pid); }
+function toggleAllItem(iid)  { state.allChecked[iid]=!state.allChecked[iid]; renderAllCond(); }
+function toggleSection(pid,sid) {
+  const key=pid+'-'+sid;
+  state.collapsed[key]=!state.collapsed[key];
+  const el=document.getElementById('sec-'+key);
+  if(el) el.classList.toggle('collapsed',state.collapsed[key]);
+}
+function resetAll() {
+  ['A','B'].forEach(pid=>{ state.panels[pid].trend=null; state.panels[pid].checked={}; });
+  state.allChecked={}; state.collapsed={};
+  render();
+}
+
+function ckHTML(pid,item,isAll) {
+  const chk = isAll?!!state.allChecked[item.id]:!!state.panels[pid].checked[item.id];
+  const oc  = isAll?`toggleAllItem('${item.id}')`:`toggleItem('${pid}','${item.id}')`;
+  return `<div class="item${chk?' checked':''}" onclick="${oc}">
+    <div class="cb"><svg width="8" height="6" viewBox="0 0 8 6"><path d="M1 3L3 5L7 1" stroke="#05080f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+    <span class="item-txt${item.sub?' sub':''}">${item.text}</span>
+  </div>`;
+}
+
+function alertHTML(trend) {
+  if(!trend) return '';
+  const cu = trend==='up'?'c-up':'c-down';
+  const label = trend==='up'?'up-alert':'dn-alert';
+  return `<div class="alert-banner ${label}">
+    <div class="alert-row">
+      <span class="alert-label label-where">WHERE</span>
+      <div class="alert-vals">
+        <span class="${cu}">X</span> &nbsp;·&nbsp; <span class="${cu}">RX</span>
+        <span class="alert-hint">ระบุโซนก่อนรอ Setup</span>
+      </div>
+    </div>
+    <div class="alert-row">
+      <span class="alert-label label-prepare">PREPARE</span>
+      <div class="alert-vals">
+        <span class="c-gold">ROF</span> &nbsp;·&nbsp; <span class="c-purple">RRROF</span>
+        <span class="alert-hint">เตรียมรอ Reaction ที่โซน</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderPanel(pid) {
+  const p = state.panels[pid];
+  const {done,total,pct} = getPanelStats(pid);
+  const col = barColor(pct);
+  const secs = getSections(p.trend);
+  const nc = p.trend==='up'?'var(--up)':p.trend==='down'?'var(--down)':'var(--bright)';
+  const th = p.trend==='up'?'up':p.trend==='down'?'down':'';
+
+  let h = `<div class="inst-header ${th}">
+    <div class="inst-top">
+      <div class="inst-dot" style="background:${nc}"></div>
+      <input class="inst-name-input" style="color:${nc}" value="${p.name}" placeholder="ชื่อสินค้า" oninput="state.panels['${pid}'].name=this.value">
+      ${p.trend?`<span class="inst-pct" style="color:${col}">${done}/${total} · ${pct}%</span>`:''}
+    </div>
+    <div class="trend-selector">
+      <button class="trend-btn up-btn${p.trend==='up'?' active':''}" onclick="setTrend('${pid}','up')">
+        <span class="tb-dot"></span> UP TREND
+      </button>
+      <button class="trend-btn down-btn${p.trend==='down'?' active':''}" onclick="setTrend('${pid}','down')">
+        <span class="tb-dot"></span> DOWN TREND
+      </button>
+    </div>
+    ${p.trend?`<div class="prog-wrap"><div class="prog-fill" style="width:${pct}%;background:${col}"></div></div>`:''}
+  </div>`;
+
+  if(!p.trend) {
+    h += `<div class="no-trend-msg">เลือก Trend<br>เพื่อแสดง Checklist</div>`;
+  } else {
+    h += alertHTML(p.trend);
+    h += `<div class="checklist-body">`;
+    secs.forEach((sec,si)=>{
+      const sd = sec.items.filter(i=>p.checked[i.id]).length;
+      const key = pid+'-'+sec.id;
+      const col2 = state.collapsed[key];
+      h += `<div class="section${col2?' collapsed':''}" id="sec-${key}" style="animation-delay:${si*0.05}s">
+        <div class="section-head" onclick="toggleSection('${pid}','${sec.id}')">
+          <span class="section-tag ${sec.tagClass}">${sec.tag}</span>
+          <span class="section-label">${sec.label}</span>
+          <span class="section-count">${sd}/${sec.items.length}</span>
+          <span class="section-chev">▾</span>
+        </div>
+        <div class="section-body">${sec.items.map(it=>ckHTML(pid,it,false)).join('')}</div>
+      </div>`;
+    });
+    const ready = pct===100&&total>0;
+    h += `</div><div class="ready-banner" style="display:${ready?'block':'none'}">✓ ${p.name} — READY TO TRADE</div>`;
+  }
+  document.getElementById(`panel-${pid}`).innerHTML = h;
+}
+
+function renderAllCond() {
+  const {done,total}=getAllStats();
+  const half=Math.ceil(ALL_ITEMS.length/2);
+  document.getElementById('all-cond').innerHTML = `
+    <div class="all-title">ALL CONDITIONS · ${done}/${total}</div>
+    <div class="all-grid">
+      <div class="all-col">${ALL_ITEMS.slice(0,half).map(i=>ckHTML(null,i,true)).join('')}</div>
+      <div class="all-col">${ALL_ITEMS.slice(half).map(i=>ckHTML(null,i,true)).join('')}</div>
+    </div>`;
+}
+
+function render() {
+  document.getElementById('workspace').innerHTML = `
+    <div class="divider"></div>
+    <div class="trade-panel" id="panel-A"></div>
+    <div class="trade-panel" id="panel-B"></div>
+    <div class="all-wrap" id="all-cond" style="grid-column:1/-1"></div>`;
+  renderPanel('A'); renderPanel('B'); renderAllCond();
+}
+
+render();
+</script>
+</body>
+</html>
